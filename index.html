@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hameçon — CTF phishing (simulation autorisée)</title>
+<style>
+:root{
+  --bg:#0b1418; --panel:#111f25; --panel2:#16282f; --line:#23404a;
+  --txt:#d9e6e8; --mut:#8aa3a9; --acc:#f2b84b; --acc2:#4fd1c5; --bad:#ef6b6b; --ok:#6fdc8c;
+  --mono:"JetBrains Mono","Fira Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc2)}
+header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0e1c22,#0b1418);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;letter-spacing:.04em;font-size:20px}
+.logo span{color:var(--acc)}
+.hook{width:26px;height:26px}
+.meta{color:var(--mut);font-size:13px}
+.score{margin-left:auto;display:flex;gap:16px;align-items:center;font-family:var(--mono);font-size:14px}
+.score b{color:var(--acc)}
+.bar{width:160px;height:8px;background:#0a1114;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .4s}
+.wrap{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 60px)}
+nav{border-right:1px solid var(--line);padding:14px 10px;background:#0d181d}
+nav h4{margin:16px 10px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--txt);padding:7px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}
+nav button:hover{background:var(--panel)}
+nav button.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--acc)}
+nav .st{font-family:var(--mono);font-size:12px;color:var(--mut)}
+nav .st.done{color:var(--ok)}
+main{padding:26px 34px 60px;max-width:1050px}
+section{display:none}
+section.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:26px 0 8px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+pre,.mono{font-family:var(--mono);font-size:13px}
+pre{background:#071014;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:10px 0}
+.chal{border:1px solid #3a5a3f00;background:linear-gradient(180deg,#14262c,#101d22);border-left:3px solid var(--acc);border-radius:10px;padding:16px 18px;margin:20px 0}
+.chal.solved{border-left-color:var(--ok)}
+.chal h3{margin:0 0 6px;font-size:16px;display:flex;gap:10px;align-items:center}
+.pts{font-family:var(--mono);font-size:12px;background:#0a1114;border:1px solid var(--line);padding:2px 8px;border-radius:20px;color:var(--acc)}
+.chal.solved .pts{color:var(--ok)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row input{flex:1;min-width:240px;background:#071014;border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:7px;font-family:var(--mono)}
+.btn{background:var(--acc);color:#1b1300;border:0;padding:9px 16px;border-radius:7px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.btn.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:500}
+.msg{margin-top:8px;font-size:14px;min-height:1em}
+.msg.ok{color:var(--ok)} .msg.ko{color:var(--bad)}
+.hint{display:none;margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:7px;color:var(--mut);font-size:14px}
+.hint.on{display:block}
+/* document de mission */
+.paper{background:#f4f1ea;color:#222;border-radius:4px;padding:30px 36px;font-family:Georgia,serif;box-shadow:0 8px 30px #0008}
+.paper h3{font-family:system-ui;margin-top:0}
+.paper .ghost{color:#f4f1ea}
+.paper .ghost::selection{background:#f2b84b;color:#000}
+/* site vitrine */
+.site{background:#fff;color:#1d2a33;border-radius:8px;overflow:hidden;box-shadow:0 8px 30px #0008}
+.site .top{background:#0f4c5c;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px}
+.site .top b{font-size:18px;letter-spacing:.03em}
+.site .tabs{display:flex;gap:4px;margin-left:auto}
+.site .tabs button{background:none;border:0;color:#cfe6ea;cursor:pointer;padding:6px 10px;border-radius:4px;font:inherit;font-size:14px}
+.site .tabs button.on{background:#ffffff22;color:#fff}
+.site .url{background:#e9eef0;color:#555;font-family:var(--mono);font-size:12px;padding:6px 20px}
+.site .pg{display:none;padding:22px 24px}
+.site .pg.on{display:block}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.team div{border:1px solid #dde5e8;border-radius:8px;padding:12px}
+.team .av{width:44px;height:44px;border-radius:50%;background:#0f4c5c22;display:grid;place-items:center;font-weight:700;color:#0f4c5c;margin-bottom:8px}
+.news{border-bottom:1px solid #e3e9eb;padding:10px 0}
+.news small{color:#7a8b92}
+/* mail */
+.mail{background:#fff;color:#222;border-radius:8px;padding:0;overflow:hidden}
+.mail .hd{background:#f1f3f4;padding:12px 18px;font-size:14px;border-bottom:1px solid #ddd}
+.mail .bd{padding:18px}
+.mail .cta{display:inline-block;background:#1a73e8;color:#fff;padding:9px 16px;border-radius:5px;text-decoration:none;margin:8px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-family:var(--mono)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tbl th{color:var(--acc);position:sticky;top:0;background:var(--panel)}
+.scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.poster{background:#fff;color:#123;border-radius:6px;padding:22px;width:300px;text-align:center;transform:rotate(-1.5deg);box-shadow:0 10px 30px #000a;font-family:system-ui}
+.poster img{width:220px;image-rendering:pixelated}
+.poster .tape{width:80px;height:20px;background:#f2e3a0cc;margin:-32px auto 10px}
+.q{margin:14px 0}
+.q label{display:block;padding:6px 10px;border-radius:6px;cursor:pointer}
+.q label:hover{background:var(--panel2)}
+.end{display:none;text-align:center;padding:30px;border:1px solid var(--acc);border-radius:12px;background:radial-gradient(circle at top,#2a2410,#0b1418)}
+.end.on{display:block}
+.tag{display:inline-block;font-size:11px;font-family:var(--mono);padding:1px 7px;border-radius:12px;border:1px solid var(--line);color:var(--mut);margin-right:6px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line)}.team{grid-template-columns:1fr}main{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="hook" viewBox="0 0 24 24" fill="none" stroke="#f2b84b" stroke-width="2" stroke-linecap="round"><path d="M12 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="12" cy="2.5" r="1.2"/></svg>
+  <div><div class="logo">HAME<span>ÇON</span></div><div class="meta">Nasse &amp; Ligne · Mission MNL-2026-117 · simulation autorisée</div></div>
+  <div class="score"><span>Score <b id="sc">0</b></span><span><b id="fl">0</b>/12 flags</span><div class="bar"><i id="pb"></i></div></div>
+</header>
+<div class="wrap">
+<nav id="nav"></nav>
+<main>
+
+<!-- ======================= BRIEFING ======================= -->
+<section data-sec="briefing">
+  <h1>Briefing</h1>
+  <p class="sub">Tu es auditeur·rice junior chez <b>Nasse &amp; Ligne</b>, un cabinet de conseil en sécurité.</p>
+  <div class="card">
+    <p>Il y a trois semaines, <b>Valdorne Logistique</b> (PME de transport, 42 salariés, siège à Orléans) a été visée par un vrai email de phishing. Deux personnes ont cliqué. Rien de grave, mais la direction a eu peur.</p>
+    <p>Elle mandate Nasse &amp; Ligne pour une mission en quatre temps :</p>
+    <ol>
+      <li><b>Préparation</b> : reconnaissance OSINT et état des lieux de la messagerie.</li>
+      <li><b>Analyse</b> : disséquer l'email malveillant qui a été signalé.</li>
+      <li><b>Campagne</b> : lancer une campagne de sensibilisation simulée et en analyser les résultats.</li>
+      <li><b>Rapport</b> : recommander des mesures correctives.</li>
+    </ol>
+    <p>Chaque étape cache un ou plusieurs <b>flags</b> au format <code class="mono">HAMECON{...}</code>. Les flags ne sont pas sensibles à la casse.</p>
+    <p class="meta">Tout est fictif : entreprise, personnes, domaines, adresses IP (plages de documentation RFC 5737). Ce jeu enseigne la détection et la défense contre le phishing ; il ne contient aucune vraie page de collecte d'identifiants.</p>
+  </div>
+  <div class="card">
+    <b>Outils utiles</b> : CyberChef, un décodeur punycode, un lecteur de QR code (ton téléphone suffit), un tableur, et les outils de développement de ton navigateur.
+    <div class="row"><button class="btn" onclick="go('mission')">Ouvrir le dossier de mission →</button><button class="btn ghost" onclick="resetAll()">Réinitialiser la progression</button></div>
+  </div>
+</section>
+
+<!-- ======================= ACTE I ======================= -->
+<section data-sec="mission">
+  <h1>Dossier de mission</h1>
+  <p class="sub">Avant de toucher à quoi que ce soit : on lit les règles d'engagement. Toutes.</p>
+  <div class="paper">
+    <h3>Lettre de mission MNL-2026-117</h3>
+    <p><b>Client :</b> Valdorne Logistique SAS — <b>Prestataire :</b> Nasse &amp; Ligne<br><b>Commanditaire :</b> Jean-Éric Lamarre, Président-directeur général</p>
+    <p><b>Objet :</b> évaluation de l'exposition de Valdorne Logistique au hameçonnage et campagne de sensibilisation simulée.</p>
+    <p><b>Périmètre autorisé :</b></p>
+    <ul>
+      <li>Recherche en sources ouvertes (OSINT) sur l'entreprise et ses dirigeants, sans contact direct.</li>
+      <li>Analyse de la configuration DNS et messagerie du domaine <i>valdorne-logistique.fr</i>.</li>
+      <li>Analyse des emails signalés par les collaborateurs.</li>
+      <li>Une campagne simulée vers les 42 salariés, entre le 2 et le 13 décembre, depuis une infrastructure déclarée au service informatique.</li>
+    </ul>
+    <p><b>Hors périmètre :</b> collecte réelle de mots de passe (les formulaires de la campagne n'enregistrent que le fait qu'un champ a été rempli), appels téléphoniques, comptes personnels des salariés, réseaux sociaux privés.</p>
+    <p><b>Règle n°0 :</b> aucune action ne commence sans le code d'engagement confirmé par écrit par le commanditaire.</p>
+    <p>Code d'engagement : <span class="ghost" id="ghost"></span></p>
+    <p style="margin-bottom:0">Fait à Orléans, le 28 novembre 2026.</p>
+  </div>
+  <div data-chal="F1"></div>
+</section>
+
+<section data-sec="site">
+  <h1>Site vitrine de la cible</h1>
+  <p class="sub">Copie hors ligne du site public de Valdorne Logistique, récupérée pour l'OSINT.</p>
+  <div class="site">
+    <div class="top"><b>VALDORNE</b><span style="opacity:.8;font-size:13px">Logistique &amp; transport depuis 1987</span>
+      <div class="tabs"><button class="on" onclick="stab(this,'acc')">Accueil</button><button onclick="stab(this,'eq')">L'équipe</button><button onclick="stab(this,'act')">Actualités</button><button onclick="stab(this,'car')">Carrières</button></div></div>
+    <div class="url" id="surl">https://www.valdorne-logistique.fr/</div>
+    <div class="pg on" data-pg="acc">
+      <h2 style="margin-top:0">Vos marchandises, notre métier.</h2>
+      <p>Depuis Orléans, Valdorne Logistique assure le transport et l'entreposage pour plus de 300 clients en région Centre-Val de Loire. 38 véhicules, 2 entrepôts, 42 collaborateurs engagés.</p>
+      <p>Contact général : accueil@valdorne-logistique.fr — 02 38 00 00 00</p>
+    </div>
+    <div class="pg" data-pg="eq">
+      <div class="team">
+        <div><div class="av">JÉL</div><b>Jean-Éric Lamarre</b><br><small>Président-directeur général</small></div>
+        <div><div class="av">SM</div><b>Sophie Marchetti</b><br><small>Directrice des ressources humaines</small></div>
+        <div><div class="av">KB</div><b>Karim Benali</b><br><small>Directeur administratif et financier</small></div>
+        <div><div class="av">TM</div><b>Thomas Morvan</b><br><small>Responsable informatique</small></div>
+        <div><div class="av">CL</div><b>Claire Le Goff</b><br><small>Responsable exploitation</small></div>
+        <div><div class="av">AV</div><b>Antoine Vasseur</b><br><small>Directeur commercial</small></div>
+      </div>
+    </div>
+    <div class="pg" data-pg="act">
+      <div class="news"><small>3 décembre 2026</small><br><b>Deux tracteurs électriques rejoignent la flotte</b><br>Nos premières livraisons zéro émission démarrent en janvier sur l'agglomération orléanaise.</div>
+      <div class="news"><small>18 novembre 2026</small><br><b>Nouveau portail de paie au 1er janvier</b><br>À partir de janvier 2027, tous les bulletins de paie seront dématérialisés sur <b>PaieFlux</b>, notre nouvelle plateforme RH. Chaque collaborateur recevra un email d'activation de son espace personnel.</div>
+      <div class="news"><small>2 octobre 2026</small><br><b>Certification ISO 14001 renouvelée</b><br>Notre engagement environnemental est reconnu pour trois années supplémentaires.</div>
+      <div class="news"><small>9 septembre 2026</small><br><b>Plaquette commerciale 2026</b><br>Téléchargez notre plaquette : <a href="#" onclick="go('meta');return false">plaquette_valdorne_2026.pdf</a></div>
+    </div>
+    <div class="pg" data-pg="car">
+      <h3 style="margin-top:0">Assistant(e) comptable H/F — CDI</h3>
+      <p>Rattaché(e) au DAF, vous gérez la saisie fournisseurs et participez à la bascule vers notre nouvel outil de paie. Connaissance d'un ERP appréciée.</p>
+      <p>Candidature (CV + lettre) à envoyer à Sophie Marchetti : <b>sophie.marchetti@valdorne-logistique.fr</b></p>
+      <h3>Chauffeur poids lourd H/F — CDI</h3>
+      <p>Permis CE et FIMO à jour. Candidature à <b>claire.le-goff@valdorne-logistique.fr</b></p>
+    </div>
+  </div>
+  <div data-chal="F2"></div>
+</section>
+
+<section data-sec="meta">
+  <h1>Plaquette commerciale</h1>
+  <p class="sub">Le PDF téléchargé depuis le site. Le contenu est banal ; ses métadonnées, moins.</p>
+  <pre>$ exiftool plaquette_valdorne_2026.pdf
+ExifTool Version Number         : 12.76
+File Name                       : plaquette_valdorne_2026.pdf
+File Size                       : 2.4 MB
+File Type                       : PDF
+PDF Version                     : 1.7
+Page Count                      : 6
+Language                        : fr-FR
+Title                           : Valdorne Logistique — Plaquette 2026
+Author                          : tmorvan
+Creator                         : Microsoft® Word 2019
+Producer                        : Microsoft® Word 2019
+Create Date                     : 2026:09:08 17:42:11+02:00
+Modify Date                     : 2026:09:08 17:43:02+02:00
+Company                         : Valdorne Logistique
+Template                        : \\SRV-FICHIERS01\Modeles\charte_valdorne_2026.dotx
+Last Printed                    : 2026:09:08 17:40:55+02:00
+Keywords                        : transport; logistique; Orléans; SEFNRUNPTnttZXRhZG9ubmVlc19iYXZhcmRlc30=
+Comments                        : V2 validée par K. Benali — ne pas diffuser la grille tarifaire</pre>
+  <div class="card meta">Ce que ce genre de fuite apprend à un attaquant : identifiant Windows d'un administrateur, nom d'un serveur de fichiers interne, version de la suite bureautique (utile pour choisir une pièce jointe piégée).</div>
+  <div data-chal="F3"></div>
+</section>
+
+<section data-sec="dns">
+  <h1>Zone DNS</h1>
+  <p class="sub">Export des enregistrements publics de <span class="mono">valdorne-logistique.fr</span>. À la demande de Nasse &amp; Ligne, le client a ajouté un jeton de vérification prouvant qu'il contrôle le domaine.</p>
+  <pre>$ dig +short MX valdorne-logistique.fr
+10 mx1.valdorne-logistique.fr.
+
+$ dig +short TXT valdorne-logistique.fr
+"v=spf1 ip4:198.51.100.0/28 include:_spf.hebergeur-mail.example ~all"
+"nasse-audit-token=48414d45434f4e7b703d6e6f6e655f636573745f706f7274655f6f7576657274657d"
+
+$ dig +short TXT _dmarc.valdorne-logistique.fr
+"v=DMARC1; p=none; rua=mailto:dmarc@valdorne-logistique.fr"
+
+$ dig +short TXT selector1._domainkey.valdorne-logistique.fr
+(aucune réponse)</pre>
+  <div class="card">
+    <b>Rappel</b>
+    <ul style="margin-bottom:0">
+      <li><b>SPF</b> liste les serveurs autorisés à envoyer pour le domaine. <span class="mono">~all</span> = « échec léger » : le message suspect est accepté mais marqué.</li>
+      <li><b>DKIM</b> signe les messages. Pas de clé publiée = pas de signature vérifiable.</li>
+      <li><b>DMARC</b> dit au destinataire quoi faire quand SPF et DKIM échouent. Regarde bien la valeur de <span class="mono">p=</span>.</li>
+    </ul>
+  </div>
+  <div data-chal="F4"></div>
+</section>
+
+<section data-sec="sosies">
+  <h1>Domaines sosies</h1>
+  <p class="sub">Nasse &amp; Ligne surveille les journaux Certificate Transparency. Cette semaine, cinq domaines ressemblant à celui du client ont obtenu un certificat.</p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Domaine (tel que journalisé)</th><th>Certificat émis</th><th>Émetteur</th></tr></thead><tbody id="idn"></tbody></table></div>
+  <div class="card">Les noms de domaine internationalisés (IDN) sont stockés en <b>punycode</b> (préfixe <span class="mono">xn--</span>). Un attaquant peut remplacer une lettre latine par une lettre d'un autre alphabet qui lui ressemble trait pour trait : c'est une attaque par <b>homoglyphe</b>.</div>
+  <div data-chal="F5"></div>
+</section>
+
+<!-- ======================= ACTE II ======================= -->
+<section data-sec="mail">
+  <h1>L'email signalé</h1>
+  <p class="sub">L'email reçu il y a trois semaines, transmis par Fabien Moreau (Exploitation), qui a eu le bon réflexe de le signaler.</p>
+  <div class="mail">
+    <div class="hd"><b>De :</b> Service Paie &lt;paie@valdorne-logistique.fr&gt;<br><b>À :</b> fabien.moreau@valdorne-logistique.fr<br><b>Objet :</b> [ACTION REQUISE] Activez votre nouvel espace paie avant le 25/11</div>
+    <div class="bd">
+      <p>Bonjour,</p>
+      <p>Dans le cadre du passage à notre nouveau portail RH, vous devez activer votre espace personnel <b>avant le 25 novembre</b> pour recevoir votre bulletin de décembre.</p>
+      <a class="cta" id="cta" href="#" onclick="return false">https://paie.valdorne-logistique.fr/activation</a>
+      <p>Sans activation, le versement de votre salaire pourrait être retardé.</p>
+      <p>Cordialement,<br>Le service Paie</p>
+      <p style="font-size:12px;color:#888">📎 Bulletin_simulation_decembre.docm (48 Ko)</p>
+    </div>
+  </div>
+  <div class="row"><button class="btn ghost" onclick="tog('raw')">Afficher l'email brut (.eml)</button></div>
+  <pre id="raw" style="display:none">Return-Path: &lt;paie@valdorne-logistique.fr&gt;
+Delivered-To: fabien.moreau@valdorne-logistique.fr
+Received: from mx1.valdorne-logistique.fr (mx1.valdorne-logistique.fr [198.51.100.10])
+        by mbox.valdorne-logistique.fr (Postfix) with ESMTPS id 4R8kQ21xLz
+        for &lt;fabien.moreau@valdorne-logistique.fr&gt;; Fri, 21 Nov 2026 08:14:09 +0100 (CET)
+Received: from relay7.mailflux-cdn.example (relay7.mailflux-cdn.example [203.0.113.47])
+        by mx1.valdorne-logistique.fr (Postfix) with ESMTP id 9F2A1C0042
+        for &lt;fabien.moreau@valdorne-logistique.fr&gt;; Fri, 21 Nov 2026 08:14:08 +0100 (CET)
+Received: from mail.valdorne-logistique.fr ([192.0.2.15])
+        by relay7.mailflux-cdn.example with ESMTPA id 1a2b3c;
+        Fri, 21 Nov 2026 07:14:05 +0000
+Authentication-Results: mx1.valdorne-logistique.fr;
+        spf=softfail (domain of transitioning paie@valdorne-logistique.fr does not designate 203.0.113.47 as permitted sender) smtp.mailfrom=paie@valdorne-logistique.fr;
+        dkim=none;
+        dmarc=fail (p=NONE sp=NONE dis=NONE) header.from=valdorne-logistique.fr
+X-Originating-IP: [192.0.2.66]
+From: "Service Paie" &lt;paie@valdorne-logistique.fr&gt;
+Reply-To: rh-paie.valdorne@mailbox-gratuit.example
+To: fabien.moreau@valdorne-logistique.fr
+Subject: [ACTION REQUISE] Activez votre nouvel espace paie avant le 25/11
+Date: Fri, 21 Nov 2026 08:13:51 +0100
+Message-ID: &lt;20261121071351.8841@relay7.mailflux-cdn.example&gt;
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==b0und4ry=="
+
+--==b0und4ry==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+&lt;p&gt;Bonjour,&lt;/p&gt;
+&lt;p&gt;Dans le cadre du passage &agrave; notre nouveau portail RH, vous devez activer
+votre espace personnel &lt;b&gt;avant le 25 novembre&lt;/b&gt; ...&lt;/p&gt;
+&lt;a href="https://trk.mailflux-cdn.example/c?cid=8841&u=aHR0cHM6Ly92YWxkb3JuZS1wYWllLmV4YW1wbGUvY29ubmV4aW9uP3JlZj1IQU1FQ09Oe2xlX3RleHRlX21lbnRfbGVfbGllbl9ub259"
+   style="background:#1a73e8;color:#fff"&gt;https://paie.valdorne-logistique.fr/activation&lt;/a&gt;
+...
+--==b0und4ry==
+Content-Type: application/vnd.ms-word.document.macroEnabled.12; name="Bulletin_simulation_decembre.docm"
+Content-Disposition: attachment; filename="Bulletin_simulation_decembre.docm"
+Content-Transfer-Encoding: base64
+
+UEsDBBQABgAIAAAAIQDd/JU3ZgEAACAFAAATAAgCW0NvbnRlbnRfVHlwZXNdLnhtbCCiBAIooAAC
+[... tronqué : voir la section « Pièce jointe » ...]
+--==b0und4ry==--</pre>
+  <div data-chal="F6"></div>
+  <div data-chal="F7"></div>
+</section>
+
+<section data-sec="pj">
+  <h1>Pièce jointe</h1>
+  <p class="sub">Le document Word avec macro joint à l'email, passé dans <span class="mono">olevba</span> dans un bac à sable. La charge malveillante a été neutralisée par l'équipe pour l'exercice : il ne reste que la chaîne obfusquée.</p>
+  <pre>$ olevba Bulletin_simulation_decembre.docm
+===============================================================================
+FILE: Bulletin_simulation_decembre.docm
+Type: OpenXML
+-------------------------------------------------------------------------------
+VBA MACRO ThisDocument.cls
+in file: word/vbaProject.bin - OLE stream: 'VBA/ThisDocument'
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Attribute VB_Name = "ThisDocument"
+
+Sub AutoOpen()
+    Dim kq, zt, mw, rb, xh, pd, s
+    xh = Chr(104) & Chr(99) & Chr(123) & Chr(78) & Chr(79) & Chr(67)
+    kq = Chr(125) & Chr(101) & Chr(117) & Chr(113) & Chr(115) & Chr(117)
+    pd = Chr(69) & Chr(77) & Chr(65) & Chr(72)
+    rb = Chr(95) & Chr(114) & Chr(97) & Chr(112) & Chr(95) & Chr(114)
+    zt = Chr(102) & Chr(98) & Chr(111) & Chr(101) & Chr(100) & Chr(95)
+    mw = Chr(110) & Chr(111) & Chr(95) & Chr(114) & Chr(104) & Chr(99)
+    s = StrReverse(kq &amp; zt &amp; mw &amp; rb &amp; xh &amp; pd)
+    ' [NEUTRALISÉ] Shell("powershell -w hidden -enc ...")
+    MsgBox "Ce document est protégé. Cliquez sur « Activer le contenu ».", vbExclamation
+    Debug.Print s
+End Sub
++----------+--------------------+---------------------------------------------+
+|Type      |Keyword             |Description                                  |
++----------+--------------------+---------------------------------------------+
+|AutoExec  |AutoOpen            |Runs when the Word document is opened        |
+|Suspicious|Shell               |May run an executable file or a system       |
+|          |                    |command                                      |
+|Suspicious|Chr                 |May attempt to obfuscate specific strings    |
+|Suspicious|StrReverse          |May attempt to obfuscate specific strings    |
++----------+--------------------+---------------------------------------------+</pre>
+  <div data-chal="F8"></div>
+</section>
+
+<section data-sec="qr">
+  <h1>Le flyer de l'accueil</h1>
+  <p class="sub">Une semaine après l'email, ce flyer a été trouvé scotché dans la salle de pause. Personne au service RH ne l'a imprimé.</p>
+  <div style="display:flex;gap:30px;flex-wrap:wrap;align-items:center;padding:20px 0">
+    <div class="poster"><div class="tape"></div>
+      <div style="font-size:12px;letter-spacing:.1em;color:#0f4c5c">VALDORNE · RESSOURCES HUMAINES</div>
+      <h3 style="margin:8px 0">Mutuelle 2027</h3>
+      <p style="font-size:14px;margin:6px 0 12px">Activez votre nouvelle couverture santé en 30 secondes : scannez le code !</p>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQIAAAECAQMAAAAvgUsTAAAABlBMVEURERH////YdsArAAAB7ElEQVR42u1ZQWoEMQwz9QPypHw9T8oDAq4tOdv2tIdSqGCGYVk8OYywLcsaizfXsufEc+K3J5blNdYZ9ccjfM8MnorW0w97d/2XE/W2iekUljg2bURsQyTwSAxLpuAAQmYn9kRGZqVpiGJZjqLL38yOI1OyWCLf3LO6dgJpdIpY2B39/kSH9lHslxeP/bgleeyyM8qscpTB/RVX65dpdVs3/q541li1j1yNoTVAy5OpAQ9MDk2tGrPBAgv2/iEhFKHp1ViScKagigrERTau3h9yWMDGNjn0AQppyvYR7BdHRVVBbXPMSra/br84BEzBQZmR3/Q4GZ1it18wN+NKArlZuVhRVJWG3+Jnyf1lYdBXahIONb+JzkrM/ZKXg2KGFN0A1Xis9RjXsRbJknO/GfhQkm0slVBlR3B/8W86mesYlxpX3PcxX7gmo01aAwhq/uBeDAjkLtJycYLe3L8N0m4SVCX5WQ4L1AsX/GhJY6apLQMT317poDADIkU9VmORyj/AyXfr16uxayWh0rDI2I2I+jBxiQsmBjW/ifpjhgI7vcu0S6bq8zMp4+WPSWpL+sl+l+VzDRlXxbJoiXMLc8gYV/3+Qmesv4gRi6Cn1D4/DVhKSk5PRSzkMb8mRvtj1P+S8+X5Fv2c+KMTn6y5Wy0qCWpmAAAAAElFTkSuQmCC" alt="QR code du flyer">
+      <p style="font-size:11px;color:#666;margin:8px 0 0">Offre réservée aux salariés — avant le 15/12</p>
+    </div>
+    <div class="card" style="flex:1;min-width:260px">Le <b>quishing</b> (phishing par QR code) contourne les filtres de messagerie : le lien n'apparaît nulle part en clair et la victime l'ouvre sur son téléphone personnel, hors des protections de l'entreprise.<br><br><b>Ne scanne jamais un QR code inconnu dans la vraie vie</b> sans prévisualiser l'URL. Ici, il pointe vers un domaine <span class="mono">.example</span> qui n'existe pas : tu peux le décoder sans risque, avec ton téléphone ou un outil comme <span class="mono">zbarimg</span>.</div>
+  </div>
+  <div data-chal="F9"></div>
+</section>
+
+<!-- ======================= ACTE III ======================= -->
+<section data-sec="pretexte">
+  <h1>Choisir le prétexte</h1>
+  <p class="sub">La direction veut savoir si ses équipes tomberaient de nouveau dans le même piège. À toi de concevoir le scénario de la campagne simulée.</p>
+  <div class="card">
+    <p>Un bon prétexte de sensibilisation doit être :</p>
+    <ul>
+      <li><b>crédible pour tout le personnel</b>, pas seulement un service ;</li>
+      <li><b>ancré dans l'actualité réelle de l'entreprise</b> (c'est ce qu'exploitent les vrais attaquants) ;</li>
+      <li><b>éthique</b> : pas de fausse prime, pas de licenciement annoncé, pas de faux drame personnel.</li>
+    </ul>
+    <p style="margin-bottom:0">Relis les pages publiques de Valdorne. Quel changement interne annoncé publiquement concerne les 42 salariés et justifie qu'on leur demande de « se connecter quelque part » ?</p>
+  </div>
+  <div data-chal="F10"></div>
+</section>
+
+<section data-sec="resultats">
+  <h1>Résultats de la campagne</h1>
+  <p class="sub">Campagne envoyée le 9 décembre à 8 h 30 aux 42 salariés. Rappel : le formulaire n'enregistrait que le fait qu'un champ avait été rempli, jamais son contenu.</p>
+  <div class="row"><button class="btn ghost" onclick="dlcsv()">Télécharger resultats_campagne.csv</button></div>
+  <div class="scroll" style="margin-top:10px"><table class="tbl" id="csvt"></table></div>
+  <div data-chal="F11"></div>
+</section>
+
+<!-- ======================= ACTE IV ======================= -->
+<section data-sec="rapport">
+  <h1>Rapport : recommandations</h1>
+  <p class="sub">Dernière étape : choisir la bonne recommandation pour chaque constat. Le flag est la suite de tes cinq réponses (lettres), dans l'ordre.</p>
+  <div class="card" id="quiz"></div>
+  <div data-chal="F12"></div>
+  <div class="end" id="end">
+    <h1>Mission accomplie 🎣</h1>
+    <p>Rapport livré. Valdorne passe DMARC en <span class="mono">p=reject</span>, déploie des clés FIDO2 et organise un atelier anti-phishing… avec la comptabilité au premier rang.</p>
+    <p class="mono">Score final : <b id="fsc"></b></p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+// ---------------------------------------------------------------- données
+const IDN = ["xn--valdrne-logistique-g4o", "valdome-logistique", "xn--valdorne-lgistique-m3b", "xn--valdorne-logistque-s0c", "xn--valdorn-logistique-hwb"];
+const CSV = "id;collaborateur;service;ouvert;clique;identifiants_saisis;signale;heure_signalement\nV123;Yasmine François;Exploitation;0;0;0;0;\nV121;Valérie Lambert;Exploitation;1;0;0;0;\nV109;Julien Michel;Comptabilite;1;0;0;0;\nV125;Antoine Legrand;Exploitation;1;0;0;0;\nV137;Mathis Mathieu;Informatique;1;0;0;0;\nV124;Zoé Martinez;Exploitation;1;0;0;0;\nV111;Louis David;Comptabilite;1;1;1;0;\nV117;Rose Girard;Exploitation;1;1;0;0;\nV112;Manon Bertrand;Comptabilite;1;1;1;0;\nV136;Léa Morin;Informatique;1;0;0;0;\nV139;Olivier Gauthier;Informatique;1;1;0;1;13:32\nV135;Kevin Perrin;Commercial;1;1;1;0;\nV100;Alice Martin;Direction;1;1;0;0;\nV131;Grégoire Muller;Commercial;0;0;0;0;\nV108;Inès Lefebvre;Comptabilite;1;1;1;0;\nV102;Chloé Petit;Direction;1;1;0;0;\nV107;Hugo Laurent;RH;1;0;0;0;\nV127;Cédric Faure;Commercial;1;1;1;0;\nV110;Karine Garcia;Comptabilite;1;1;1;0;\nV113;Nicolas Roux;Comptabilite;1;0;0;0;\nV106;Gaëlle Simon;RH;1;1;0;0;\nV116;Quentin Morel;Exploitation;1;0;0;0;\nV126;Bérénice Garnier;Exploitation;1;1;1;0;\nV104;Emma Leroy;RH;1;0;0;0;\nV105;Fabien Moreau;RH;1;0;0;0;\nV133;Ismaël Roussel;Commercial;1;1;0;1;12:15\nV118;Samir André;Exploitation;1;0;0;0;\nV114;Océane Vincent;Comptabilite;1;0;0;0;\nV115;Pierre Fournier;Exploitation;1;1;1;1;09:45\nV141;Rémi Lopez;Informatique;1;1;1;0;\nV129;Étienne Blanc;Commercial;1;0;0;1;15:53\nV134;Jade Nicolas;Commercial;1;1;1;0;\nV128;Diane Rousseau;Commercial;1;0;0;0;\nV119;Tiphaine Mercier;Exploitation;1;0;0;0;\nV120;Ulysse Dupont;Exploitation;1;1;0;0;\nV130;Fanny Guerin;Commercial;1;0;0;0;\nV132;Hélène Henry;Commercial;1;0;0;1;09:05\nV138;Nadia Clement;Informatique;1;1;0;0;\nV101;Bruno Bernard;Direction;1;1;0;0;\nV140;Pauline Dumont;Informatique;1;0;0;0;\nV122;William Bonnet;Exploitation;1;1;0;1;11:41\nV103;David Durand;RH;1;1;1;0;";
+const SECTIONS = [
+  ["Mission", [["briefing","Briefing"]]],
+  ["Acte I · Préparation", [["mission","Dossier de mission"],["site","Site vitrine"],["meta","Plaquette PDF"],["dns","Zone DNS"],["sosies","Domaines sosies"]]],
+  ["Acte II · Analyse", [["mail","Email signalé"],["pj","Pièce jointe"],["qr","Flyer QR"]]],
+  ["Acte III · Campagne", [["pretexte","Prétexte"],["resultats","Résultats"]]],
+  ["Acte IV · Rapport", [["rapport","Recommandations"]]]
+];
+const CH = {
+ F1:{sec:"mission",t:"Règle n°0",p:50,
+   d:"Le code d'engagement est bien dans la lettre… encore faut-il le voir.",
+   h:"Le texte n'est pas absent, il a simplement la même couleur que le papier. Sélectionne la zone, ou inspecte l'élément.",
+   x:"1f8e65b90b39c089298d5302f4cab57717dacea92377cff6542945a88f3919f3"},
+ F2:{sec:"site",t:"Le format des adresses",p:100,
+   d:"Pour une campagne réaliste, il faut connaître le format des adresses email. Quelle serait l'adresse du commanditaire de la mission ? Soumets la partie avant le @, en minuscules et sans accents : HAMECON{partie_locale}.",
+   h:"Les offres d'emploi donnent deux adresses nominatives. Observe comment est traité un nom composé avec un espace… puis applique la même logique à un prénom composé.",
+   x:"f21df8183489e9a3b752f349b58b7afee7341046cba778b3d402c4000bd21d71"},
+ F3:{sec:"meta",t:"Métadonnées bavardes",p:100,
+   d:"Un des champs contient plus qu'un simple mot-clé.",
+   h:"Le dernier mot-clé se termine par « = » : c'est souvent le signe d'un encodage Base64.",
+   x:"38e4972942d116b52088ca7ed85c8a186972bb152969a16f1ec40cd6c4cd24ed"},
+ F4:{sec:"dns",t:"Porte ouverte",p:100,
+   d:"Décode le jeton de vérification. Au passage, demande-toi pourquoi un email usurpant @valdorne-logistique.fr serait quand même livré.",
+   h:"Le jeton n'utilise que les caractères 0-9 et a-f : c'est de l'hexadécimal. CyberChef → « From Hex ».",
+   x:"ae619e333e9f8764466efcd7bedb9d57246e1b9ac84098c1c41b3c6a1939b8fb"},
+ F5:{sec:"sosies",t:"Homoglyphe parfait",p:150,
+   d:"Un seul de ces domaines est indiscernable à l'œil nu de « valdorne-logistique » une fois affiché par un navigateur. Soumets sa forme punycode : HAMECON{xn--...}.",
+   h:"Décode chaque nom avec un convertisseur punycode/IDN. Les accents (é, ö) ou le « ı » sans point se repèrent ; « rn » qui imite « m » aussi, si on est attentif. Cherche le caractère issu d'un autre alphabet (cyrillique).",
+   x:"829210e7b743695daffa57cb56dc11c11b881c5350115f9967804c44991095d7"},
+ F6:{sec:"mail",t:"D'où vient vraiment ce message ?",p:150,
+   d:"Les en-têtes Received s'ajoutent de bas en haut, et un attaquant peut en forger. Quelle est l'adresse IP publique du serveur qui a réellement remis le message à l'infrastructure de Valdorne ? HAMECON{a.b.c.d}",
+   h:"Le seul Received digne de confiance est celui écrit par un serveur de Valdorne (mx1). Ignore X-Originating-IP et le Received le plus bas, que l'expéditeur contrôle.",
+   x:"66ae3f33339b5c3681350fda0041bdc42b9dab00cf3c70f38ce721e52b37298d"},
+ F7:{sec:"mail",t:"Le texte ment, le lien non",p:150,
+   d:"Le bouton affiche une adresse rassurante. Où mène-t-il réellement ? Le flag se trouve dans la destination finale.",
+   h:"Dans l'email brut, regarde l'attribut href. Le paramètre u est encodé en URL, puis en Base64.",
+   x:"a2dd10a2fe2e7b42f55d2ecb0cadfcee89d9c507db7eb2be1675b56c7bd890c9"},
+ F8:{sec:"pj",t:"Désobfuscation",p:200,
+   d:"Reconstitue la chaîne s telle que la macro l'aurait affichée.",
+   h:"Convertis chaque Chr(n) en caractère (table ASCII), concatène dans l'ordre de la ligne StrReverse (kq, zt, mw, rb, xh, pd) et non dans l'ordre de déclaration, puis inverse le tout.",
+   x:"a9ecbb600c1f53bbad859433e0cd5f2a356e7a11c1b28a44e3575f955040634b"},
+ F9:{sec:"qr",t:"Quishing",p:100,
+   d:"Où mène ce QR code ? Le flag est dans l'URL.",
+   h:"Scanne-le avec ton téléphone (l'appareil photo affiche l'URL avant de l'ouvrir) ou enregistre l'image et utilise zbarimg / CyberChef « Parse QR Code ».",
+   x:"6605616caf7f072a88fdb5407d5110982effafa433b28ac858e86054c15c7131"},
+ F10:{sec:"pretexte",t:"Le bon appât",p:100,
+   d:"Soumets le nom de l'outil au cœur de ton prétexte : HAMECON{nom_en_minuscules}.",
+   h:"Va dans les actualités du site vitrine. L'attaquant d'il y a trois semaines exploitait déjà ce sujet, sans connaître le nom de l'outil.",
+   x:"db2d5a62652af064d5f6e4542d95ab685c6a3f6b3b49a128210bf2dc1d36a577"},
+ F11:{sec:"resultats",t:"Lecture des résultats",p:200,
+   d:"Deux questions. (1) Combien de collaborateurs ont saisi des identifiants SANS signaler l'email ? (2) Quel service a le plus fort taux de saisie (saisies ÷ effectif du service) ? Soumets HAMECON{nombre_service}, service en minuscules et sans accent, par exemple HAMECON{3_commercial}.",
+   h:"Filtre identifiants_saisis = 1 et signale = 0 pour (1). Pour (2), un taux n'est pas un total : divise par l'effectif de chaque service (compte les lignes par service).",
+   x:"ffa3c1a6b0a02bc9bcf96d5acfc467e294f0bc69f1c1269d08b0b59ed9fe8b30"},
+ F12:{sec:"rapport",t:"Recommandations",p:150,
+   d:"Réponds aux cinq questions ci-dessus, puis soumets HAMECON{lettres}, par exemple HAMECON{abcda}.",
+   h:"Pense à chaque fois à la mesure technique ou humaine qui traite la cause, pas seulement le symptôme. Et rappelle-toi que punir les gens qui cliquent les décourage de signaler.",
+   x:"e5c903bb287ef344abc05a58c3785e97058223e625d7bde56d2a9382f32f6cc5"}
+};
+const QUIZ = [
+ ["DMARC est en p=none. Que recommandes-tu ?",["Supprimer l'enregistrement SPF pour repartir de zéro","Passer directement à p=reject sans analyser les rapports","Publier DKIM, analyser les rapports rua, puis passer progressivement à p=quarantine puis p=reject","Ajouter « -all » au DMARC"]],
+ ["Deux salariés ont saisi leurs identifiants sur la page de l'attaquant. Quelle mesure limite le plus l'impact d'un vol de mot de passe ?",["Une authentification multifacteur résistante au phishing (clés FIDO2 / passkeys)","Imposer un changement de mot de passe tous les 30 jours","Des mots de passe de 8 caractères minimum","Un code reçu par SMS uniquement pour le PDG"]],
+ ["Un homoglyphe de votre domaine a été enregistré. Que faire en priorité ?",["Rien, il n'est pas encore utilisé","Racheter tous les domaines possibles dans toutes les extensions","Porter plainte contre le registrar","Surveiller les journaux CT et les nouveaux enregistrements, bloquer le domaine sur la passerelle mail et le proxy, et engager une procédure de suspension"]],
+ ["La pièce jointe était un .docm avec une macro AutoOpen. Quelle mesure est la plus efficace ?",["Interdire Word dans l'entreprise","Bloquer par stratégie de groupe les macros des fichiers provenant d'Internet (Mark of the Web)","Demander aux salariés de ne cliquer « Activer le contenu » que s'ils connaissent l'expéditeur","Renommer les fichiers .docm en .docx à la réception"]],
+ ["La comptabilité a le plus fort taux de saisie. Comment réagir ?",["Sanctionner les personnes qui ont cliqué pour l'exemple","Organiser une formation ciblée sans sanction, valoriser publiquement les signalements et simplifier le bouton « Signaler »","Retirer l'accès email à ce service","Renvoyer la même campagne chaque semaine jusqu'à ce que plus personne ne clique"]]
+];
+
+// ---------------------------------------------------------------- sha-256 (repli si crypto.subtle absent)
+function sha256Fallback(ascii){function r(v,a){return(v>>>a)|(v<<(32-a))}var mp=Math.pow,mw=mp(2,32),res='',words=[],bl=ascii.length*8,hash=[],k=[],pc=0,ic={};for(var c=2;pc<64;c++){if(!ic[c]){for(var i=0;i<313;i+=c)ic[i]=c;hash[pc]=(mp(c,.5)*mw)|0;k[pc++]=(mp(c,1/3)*mw)|0}}ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(i=0;i<ascii.length;i++){var j=ascii.charCodeAt(i);words[i>>2]|=j<<((3-i)%4)*8}words[words.length]=((bl/mw)|0);words[words.length]=bl;for(j=0;j<words.length;){var w=words.slice(j,j+=16),oh=hash;hash=hash.slice(0,8);for(i=0;i<64;i++){var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4],t1=hash[7]+(r(e,6)^r(e,11)^r(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(r(w15,7)^r(w15,18)^(w15>>>3))+w[i-7]+(r(w2,17)^r(w2,19)^(w2>>>10)))|0),t2=(r(a,2)^r(a,13)^r(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0}for(i=0;i<8;i++)hash[i]=(hash[i]+oh[i])|0}for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;res+=((b<16)?0:'')+b.toString(16)}return res}
+async function sha(s){
+  const bytes=new TextEncoder().encode(s);
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  return sha256Fallback(String.fromCharCode(...bytes));
+}
+function norm(f){f=f.trim();if(f.toLowerCase().startsWith("hamecon{")&&f.endsWith("}"))return "HAMECON{"+f.slice(8,-1).toLowerCase()+"}";return f}
+
+// ---------------------------------------------------------------- état
+const KEY="hamecon-ctf-v1";
+let S={solved:{},hints:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.solved)S=v}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function score(){let s=0;for(const id in S.solved){s+=CH[id].p-(S.hints[id]?Math.floor(CH[id].p/4):0)}return s}
+
+// ---------------------------------------------------------------- interface
+function buildNav(){
+  const n=document.getElementById("nav");n.innerHTML="";
+  SECTIONS.forEach(([g,items])=>{
+    const h=document.createElement("h4");h.textContent=g;n.appendChild(h);
+    items.forEach(([id,lab])=>{
+      const ids=Object.keys(CH).filter(k=>CH[k].sec===id);
+      const done=ids.filter(k=>S.solved[k]).length;
+      const b=document.createElement("button");b.dataset.go=id;
+      b.innerHTML=`<span>${lab}</span><span class="st ${ids.length&&done===ids.length?"done":""}">${ids.length?done+"/"+ids.length:""}</span>`;
+      b.onclick=()=>go(id);n.appendChild(b);
+    });
+  });
+}
+function go(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.dataset.sec===id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
+  try{history.replaceState(null,"","#"+id)}catch(e){}
+  window.scrollTo(0,0);
+}
+function refresh(){
+  const n=Object.keys(S.solved).length,sc=score();
+  document.getElementById("sc").textContent=sc;
+  document.getElementById("fl").textContent=n;
+  document.getElementById("pb").style.width=(n/12*100)+"%";
+  document.getElementById("end").classList.toggle("on",n===12);
+  document.getElementById("fsc").textContent=sc+" pts";
+  buildNav();
+  const cur=(location.hash||"#briefing").slice(1);
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===cur));
+}
+function renderChal(id){
+  const c=CH[id],el=document.querySelector(`[data-chal="${id}"]`);
+  const ok=!!S.solved[id];
+  el.className="chal"+(ok?" solved":"");
+  el.innerHTML=`<h3>${ok?"✅":"🎣"} ${c.t} <span class="pts">${c.p} pts</span></h3>
+  <div>${c.d}</div>
+  <div class="row"><input id="in-${id}" placeholder="HAMECON{...}" ${ok?"disabled value='Flag validé'":""}>
+  <button class="btn" ${ok?"disabled":""} onclick="sub('${id}')">Valider</button>
+  <button class="btn ghost" onclick="hint('${id}')">Indice (−${Math.floor(c.p/4)} pts)</button></div>
+  <div class="msg" id="m-${id}"></div>
+  <div class="hint ${S.hints[id]?"on":""}" id="h-${id}">💡 ${c.h}</div>`;
+  const inp=el.querySelector("input");inp.addEventListener("keydown",e=>{if(e.key==="Enter")sub(id)});
+}
+async function sub(id){
+  const v=document.getElementById("in-"+id).value,m=document.getElementById("m-"+id);
+  if(!v.trim())return;
+  const hv=await sha(norm(v));
+  if(hv===CH[id].x){S.solved[id]=Date.now();save();renderChal(id);refresh();document.getElementById("m-"+id).textContent="Bien joué !";document.getElementById("m-"+id).className="msg ok"}
+  else{m.textContent="Ce n'est pas le bon flag.";m.className="msg ko"}
+}
+function hint(id){
+  if(!S.hints[id]&&!S.solved[id]&&!confirm("Afficher l'indice ? Ce défi rapportera "+Math.floor(CH[id].p/4)+" points de moins."))return;
+  S.hints[id]=true;save();document.getElementById("h-"+id).classList.add("on");refresh();
+}
+function resetAll(){if(confirm("Effacer toute ta progression ?")){S={solved:{},hints:{}};save();Object.keys(CH).forEach(renderChal);refresh()}}
+function tog(id){const e=document.getElementById(id);e.style.display=e.style.display==="none"?"block":"none"}
+function stab(btn,pg){
+  btn.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));
+  document.querySelectorAll(".site .pg").forEach(p=>p.classList.toggle("on",p.dataset.pg===pg));
+  document.getElementById("surl").textContent="https://www.valdorne-logistique.fr/"+({acc:"",eq:"equipe",act:"actualites",car:"carrieres"}[pg]);
+}
+function dlcsv(){const b=new Blob([CSV],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="resultats_campagne.csv";a.click()}
+
+// ---------------------------------------------------------------- contenu dynamique
+document.getElementById("ghost").textContent=atob("SEFNRUNPTntyZWdsZXNfZF9lbmdhZ2VtZW50X2x1ZXN9");
+document.getElementById("idn").innerHTML=IDN.map((d,i)=>`<tr><td>${d}.fr</td><td>2026-12-${String(7+i).padStart(2,"0")}</td><td>${["R11","E6","R10","E5","R11"][i]}</td></tr>`).join("");
+(function(){const L=CSV.split("\n").map(l=>l.split(";"));document.getElementById("csvt").innerHTML="<thead><tr>"+L[0].map(x=>`<th>${x}</th>`).join("")+"</tr></thead><tbody>"+L.slice(1).map(r=>"<tr>"+r.map(x=>`<td>${x}</td>`).join("")+"</tr>").join("")+"</tbody>"})();
+document.getElementById("quiz").innerHTML=QUIZ.map((q,i)=>`<div class="q"><b>${i+1}. ${q[0]}</b>${q[1].map((o,j)=>`<label><input type="radio" name="q${i}"> <b>${"abcd"[j]}.</b> ${o}</label>`).join("")}</div>`).join("");
+
+Object.keys(CH).forEach(renderChal);
+refresh();
+go((location.hash||"#briefing").slice(1).replace(/[^a-z]/g,"")||"briefing");
+if(!document.querySelector("section.on"))go("briefing");
+</script>
+</body>
+</html>
